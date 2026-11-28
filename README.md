@@ -1,1 +1,1 @@
-# soccer-referee-bias-glm
+# Soccer Referee Bias GLM
