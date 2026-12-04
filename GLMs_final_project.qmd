@@ -379,11 +379,11 @@ p_age    <- red_rate_plot(age,    2, "Red cards per game by age",    "Age (years
 
 ## 2.3 Fitting a Quasi-binomial model on player-level data
 
-\[an explanation of how the research questions will be addressed, and a summary of the statistical methods used. \]
+To address the primary research question, the total number of red cards received by each player was modelled as the number of red cards received out of the total number of games played, using a binomial logistic regression model with $skinTone$ as the explanatory variable of interest and $height$, $weight$, $age$, $position$, and $leagueCountry$ as covariates. Since each player appears in only one row of the aggregated data, the observations were treated as independent and random effects were not required. The suitability of this model was assessed using quantile residuals plotted against each explanatory variable and a normal Q-Q plot of the quantile residuals, while influential observations were identified using leverage and Cook's distance, and multicollinearity among the explanatory variables was assessed using generalized variance inflation factors. Since players are likely to differ in their tendency to receive red cards beyond what the covariates explain, the model was also checked for overdispersion by estimating the dispersion parameter $\phi$ from the Pearson residuals and comparing the Pearson statistic with a $\chi^2_{N-p}$ distribution. As overdispersion was detected, a quasibinomial model, which keeps the same mean structure as the binomial model but allows the variance to be inflated by $\phi$, was used for inference. The association between skin tone and red cards was then assessed by testing $H_0: \beta_1 = 0$ using a $t$-test and an $F$-test comparing the quasibinomial models with and without $skinTone$, and the effect size was summarized by the estimated odds ratio $e^{\beta_1}$ with a 95% confidence interval based on the $t$ distribution. All analyses were carried out in R, using the `glm()` function for model fitting, the `statmod` package for quantile residuals, and the `car` package for variance inflation factors.
 
 # 3. Results
 
-Each player now appears in only one row, therefore the observations can be treated as independent. For player $i$ let $Y_i$ be the total number of red cards and $n_i$ the total number of games played. Since a player can receive at most one red card in a game $Y_i$ can be viewed as the number of red cards received in $n_i$ games, which gives the binomial logistic regression model, $$Y_i \sim \text{Binomial}(n_i, \, p_i), \ i = 1,2, \dots, 1419  $$ $$\text{logit}(p_i) = \beta_0 + \beta_1 \, \text{skinTone}_i + \beta_2 \, \text{height}_i + \beta_3 \, \text{weight}_i + \beta_4 \, \text{age}_i + \sum_{k = 1}^{11} \gamma_k \, \text{position}_{ik} + \sum_{l=1}^3 \delta_l \, \text{leagueCountry}_{il},$$ Where $p_i$ is the probability that player $i$ receives a red card in a game, and $\text{position}_{ik}$ and $\text{leagueCountry}_{il}$ are indicator variables for the levels of $position$ and $leagueCountry$. The coefficient of interest is $\beta_1$, and $e^{\beta_1}$ is the odds ratio of receiving a red card in a game for the darkest compared with the lightest skin tone ($skinTone = 1$ versus $skinTone = 0$), holding the other variables fixed.
+Each player now appears in only one row, therefore the observations can be treated as independent. For player $i$ let $Y_i$ be the total number of red cards and $n_i$ the total number of games played. Since a player can receive at most one red card in a game $Y_i$ can be viewed as the number of red cards received in $n_i$ games, which gives the binomial logistic regression model, $$Y_i \sim \text{Binomial}(n_i, \, p_i), \ \ i = 1,2, \dots, 1419  $$ $$\text{logit}(p_i) = \beta_0 + \beta_1 \, \text{skinTone}_i + \beta_2 \, \text{height}_i + \beta_3 \, \text{weight}_i + \beta_4 \, \text{age}_i + \sum_{k = 1}^{11} \gamma_k \, \text{position}_{ik} + \sum_{l=1}^3 \delta_l \, \text{leagueCountry}_{il},$$ Where $p_i$ is the probability that player $i$ receives a red card in a game, and $\text{position}_{ik}$ and $\text{leagueCountry}_{il}$ are indicator variables for the levels of $position$ and $leagueCountry$. The coefficient of interest is $\beta_1$, and $e^{\beta_1}$ is the odds ratio of receiving a red card in a game for the darkest compared with the lightest skin tone ($skinTone = 1$ versus $skinTone = 0$), holding the other variables fixed.
 
 ```{r, echo=FALSE, comment=NA, message=FALSE}
 #| label: binom-model
@@ -404,10 +404,13 @@ m_binom <- glm(cbind(redCards, games - redCards) ~ skinTone + height + weight + 
 
 ```{r, echo=FALSE, comment=NA, message=FALSE, fig.height=7, fig.width=10}
 #| label: fig-binom-resid
+#| fig-cap: "Quantile residuals of the binomial model vs each explanatory variable."
+#| fig-width: 10
+#| fig-height: 6
 
 set.seed(712)   # quantile residuals are random
 
-# diagnostics for each player
+# Diagnostics for each player
 diag_df <- soccer_player |>
   mutate(
     qres     = qresid(m_binom),                         # quantile residuals
@@ -419,7 +422,7 @@ diag_df <- soccer_player |>
 
 theme_set(theme_bw(base_size = 9))
 
-# quantile residuals vs a quantitative variable
+# Quantile residuals vs a quantitative variable
 qres_plot <- function(var, title, xlab) {
   ggplot(diag_df, aes(x = {{ var }}, y = qres)) +
     geom_point(alpha = 0.4, size = 0.8) +
@@ -452,11 +455,7 @@ p_league <- ggplot(diag_df, aes(x = leagueCountry, y = qres)) +
 
 (p_skin | p_height | p_weight) /
 (p_age  | p_pos    | p_league) +
-  plot_annotation(
-    title = "Figure 5: Quantile residuals of the binomial model vs each explanatory variable",
-    tag_levels = "A",
-    theme = theme(plot.title = element_text(size = 15, face = "bold", hjust = 0.5))
-  )
+  plot_annotation(tag_levels = "A")
 ```
 
 using @fig-binom-fit has four checks of fit checks of fit, overdispersion, and influence.
@@ -465,6 +464,9 @@ To visually assess overdispersion, the Pearson residual for each player was comp
 
 ```{r, echo=FALSE, comment=NA, message=FALSE, fig.height=6, fig.width=8}
 #| label: fig-binom-fit
+#| fig-cap: "Model fit, overdispersion, and influence for the binomial model."
+#| fig-width: 9
+#| fig-height: 6
 
 # Estimated dispersion: Pearson statistic / (N - p)
 phi_hat <- sum(diag_df$pearson2) / df.residual(m_binom)
@@ -504,11 +506,7 @@ p_cook <- ggplot(diag_df, aes(x = seq_len(N), y = cooks)) +
 
 (p_qq | p_disp) /
 (p_lev | p_cook) +
-  plot_annotation(
-    title = "Figure 6: Model fit, overdispersion, and influence for the binomial model",
-    tag_levels = "A",
-    theme = theme(plot.title = element_text(size = 15, face = "bold", hjust = 0.5))
-  )
+  plot_annotation(tag_levels = "A")
 ```
 
 Multicollinearity, as a formatted table:
