@@ -7,16 +7,23 @@ csl: plos.csl
 editor: visual
 ---
 
+# Abstract 
+
+an overview of the main objectives and results
+
 ```{r, warning=FALSE, comment=NA, message=FALSE, echo=FALSE}
 library(tidyverse)
 library(lubridate)
-library(patchwork)
-library(naniar)
-library(knitr)
+library(patchwork) 
+library(naniar) # to visualize missing values
+
+library(knitr) #for tables
+library(kableExtra)
 
 library(gt)
 library(tibble)
 library(stringr)
+
 
 
 soccer <- read_csv("https://sta712-f26.github.io/project/many-analysts.csv")
@@ -37,7 +44,7 @@ Previous research has shown that refereeing decisions are not always neutral. Ne
 
 This study uses the data set compiled for the *Many Analysts, One Data Set* project @silberzahn2018, in which the same data set and research question were given to many independent research teams. This data is made available through the CMU S&DS Data Repository @cmudata, cover male players in the English, German, French, and Spanish top leagues in the 2012–2013 season, and each player's skin tone was rated from his photo by two independent raters.
 
-The primary research question of this study is: ***after accounting for the number of games a player and referee shared, and for relevant player characteristics, is a player's rated skin tone associated with the rate at which he receives red cards from referees ?*** To address this question, the data were aggregated to the player level, so that each player has one row containing the total number of red cards he received across all the games he played.
+The primary research question of this study is: ***after accounting for the number of games a player and referee shared and for relevant player characteristics, is a player's rated skin tone associated with the rate at which he receives red cards from referees?*** To address this question, the data were aggregated to the player level, so that each player has one row containing the total number of red cards he received across all the games he played.
 
 \[Summary of the main results to be added once the analysis is complete.\]
 
@@ -45,24 +52,25 @@ The primary research question of this study is: ***after accounting for the numb
 
 ## 2.1 Data Processing and Variable Selection
 
-The variables in the dataset are recorded at four levels. At the player–referee pair level which is the level of a single row, the variables are $games$, $yellowCards$, and $redCards$. At the player level, the variables are $playerShort$, $player$, $club$, $leagueCountry$, $birthday$ (and the derived $age$), $height$, $weight$, $position$, $rater1$, $rater2$, and derived $skinTone$. Their values are the same in every row for a given player. At the referee level; the variables are $refNum$ and $refCountry$, which are the same in every row for a given referee. Finally, $Alpha\_3$, $meanIAT$, $nIAT$, $seIAT$, $meanExp$, $nExp$, and $seExp$ are recorded at the referee-country level, so they are the same for every referee from the same country.
+The variables in the data set are recorded at four levels. At the player–referee pair level, which is the level of a single row, the variables recorded are $games$, $victories$, $ties$, $defeats$, $goals$, $yellowCards$, $yellowReds$, and $redCards$ each summarizing all the games a player and referee shared. At the player level, the variables are $playerShort$, $player$, $club$, $leagueCountry$, $birthday$ (derived $age$), $height$, $weight$, $position$, $photoID$, $rater1$, $rater2$, and the derived variable $skinTone$; their values are the same in every row for a given player. At the referee level, the variables are $refNum$ and $refCountry$, which are the same in every row for a given referee. Finally, $Alpha\_3$, $meanIAT$, $nIAT$, $seIAT$, $meanExp$, $nExp$, and $seExp$ are recorded at the referee-country level, so they are the same for every referee from the same country. The player-level variables describe each player during the 2012–2013 season, whereas the counts of games and cards for each player–referee pair span the player's career up to the time the data were collected.
 
-To be in-line with the primary objective of this study, only selected variables were retained. The variables $victories$, $ties$, $defeats$, and $goals$ were not retained because they may be affected by the cards themselves. On visualizing the per-game distributions of these four variables as the number of red cards increased (Figure A in the Supplementary section), it was evident that high values of victories and ties per game became less common, while defeats per game shifted towards higher values. The distribution of goals per game remained largely similar across the number of red cards.
+In line with the primary objective of this study only selected variables were retained. The variables $victories$, $ties$, $defeats$, and $goals$ were not retained because they are recorded after the cards are given and may therefore be affected by the cards themselves. Adjusting for these variables could bias the estimated association between skin tone and red cards. On visualizing the per-game distributions of these four variables as the number of red cards increased (Figure A in the Supplementary Information), it was evident that high values of victories and ties per game became less common, while defeats per game shifted towards higher values. The distribution of goals per game remained largely similar across the number of red cards.
 
-The variable $club$ was also excluded, since it has many categories (there are 118 unique clubs a player could belong to) and many of these contain only a few players, which made it unreasonable to include in the analysis. The variable $birthday$ was used to create the variable $age$, and the variables $rater1$ and $rater2$, which showed a strong Spearman's rank correlation (0.86), were averaged to create the variable $skinTone$. Since the information in these variables is captured by the newly created variables, $birthday$, $rater1$, and $rater2$ were dropped.
+The variable $club$ was also excluded, since it has many categories (there are 118 unique clubs a player could belong to) and many of these contain only a few players, which made it unreasonable to include in the analysis. The variable $birthday$ was used to create the variable $age$, defined as the player's age in years at the start of the 2012–2013 season. The variables $rater1$ and $rater2$, which showed a strong Spearman's rank correlation (0.86) were averaged to create the variable $skinTone$, which ranges from 0 (very light) to 1 (very dark). Since the information in these variables is captured by the newly created variables $birthday$, $rater1$ and $rater2$ were not used in the analysis.
+
+{{< pagebreak >}}
 
 Since referee-level information is not of interest to the primary research objective, the variables $refCountry$, $Alpha\_3$, $meanIAT$, $nIAT$, $seIAT$, $meanExp$, $nExp$, and $seExp$ were excluded. The identification variables $player$, $photoID$, and $refNum$ were also excluded, while $playerShort$ was retained as the unique player identifier.
 
-The variable $yellowReds$ records, across all the games a player and referee shared, the number of times the referee sent the player off for a second yellow card. It is recorded separately from $yellowCards$, which counts the single yellow cards a player received and does not include those second yellow cards. The variable $yellowReds$ was not retained, since these events are even rarer than red cards, and a model with this variable as the response would have almost all zeros and very little power. Variable $yellowCards$ was also not retained since it does not align with our objective.
-
-Table 1 shows the variables that were retained, which align with the primary objective of the study.
+The variable $yellowReds$ records, across all the games a player and referee shared the number of times the referee sent the player off for a second yellow card. It is recorded separately from $yellowCards$, which counts the single yellow cards a player received and does not include those second yellow cards. The variable $yellowReds$ was not retained, since these events are even rarer than red cards, and a model with this variable as the response would have almost all zeros and very little power. The variable $yellowCards$ was also not retained, since a yellow card reflects a different and far more routine refereeing decision than a red card, and the primary objective of this study concerns red cards. @tbl-variables shows the variables that were retained.
 
 ```{r, warning=FALSE, comment=NA, message=FALSE, echo=FALSE}
+
 variables_tbl <- tribble(
   ~Variable,        ~Description,
   "playerShort",    "Unique player identifier.",
   "redCards",       "Number of red cards a player received from a given referee across all games they shared; the response variable of interest.",
-  "games",          "Number of games a player and a given referee shared; used as the exposure, entering the model as log(games).",
+  "games",          "Number of games a player and a given referee shared. Used as the exposure entering the model as log(games).",
   "skinTone",       "Average of the two raters' skin-tone ratings (rater1 and rater2) of the player's photo, from 0 (very light) to 1 (very dark); the explanatory variable of interest.",
   "position",       "Player's playing position in the 2012–2013 season (e.g., Goalkeeper, Center Back); a player covariate.",
   "leagueCountry",  "Country of the league the player played in during the 2012–2013 season (England, France, Germany, or Spain); a player covariate.",
@@ -70,7 +78,6 @@ variables_tbl <- tribble(
   "weight",         "Player's weight in kilograms; a player covariate.",
   "age",            "Player's age in years at the start of the 2012–2013 season, computed from birthday; a player covariate."
 )
-
 ```
 
 ```{r, warning=FALSE, comment=NA, message=FALSE, echo=FALSE}
@@ -87,12 +94,7 @@ variables_tbl |>
 ```
 
 \
-
-```{=latex}
-\vspace{4cm}
-```
-
-The original dataset contains 146,028 rows, with each row representing a unique player–referee pair, covering 2,053 players and 3,147 referees. @tbl-missing shows number of missing values in each variable of interest.
+The original data set contains 146,028 rows, with each row representing a unique player–referee pair, covering 2,053 players and 3,147 referees. @tbl-missing shows the number of missing values in each variable of interest. On exploring whether the missingness in one variable was related to the values of other explanatory variables, it was identified that $rater1$ and $rater2$ were always missing together, corresponding to players without a photo. It was also evident, as shown in Figure B in the Supplementary Information that English and French leagues account for most of the missing values in $skinTone$ and $position$. Taking into account the complexity of imputation given this pattern of missingness it was decided to carry out a complete case analysis. All rows with a missing value in at least one of the variables $skinTone$, $position$, $height$, or $weight$ were removed. Out of the 146,028 rows in the original data set, 30,425 rows (20.8%) were removed, leaving 115,603 rows. This corresponds to 634 of the 2,053 players (30.9%) being removed, leaving 1419 players for the analysis.
 
 ```{r, warning=FALSE, comment=NA, message=FALSE}
 #| label: tbl-missing
@@ -119,21 +121,17 @@ soccer_sel |>
               data_row.padding = px(3))
 ```
 
-\
-
-On exploring if the missingness in one variable correlate with certain values of other explanatory variables we identified that $rater1$ and $rater2$ were missing together for the same row in original dataset. It was also evident that as shown in Figure B in supplementary below that England and France account for most of the missing values in $skinTone$, and $position$.Taking into account the complexity of imputation base on this finding decided to carry out a complete case analysis
-
-Before aggregating the data to the player level, four checks were carried out on each row of the original data set to identify any recording errors. First, the number of red cards, $redCards$, should be less than or equal to the number of games played, $games$, since a player can receive at most one red card in a game. Second, the sum of $victories$, $ties$, and $defeats$ should equal $games$, since each game ends in exactly one of these three results. Third, the number of yellow cards, $yellowCards$, should be at most twice the number of games played, since a player cannot receive more than two yellow cards in a single game. Finally, the player-level variables $height$, $weight$, $position$, $rater1$, and $rater2$ should take the same value in every row for a given player. All four conditions were satisfied, so no recording errors were detected by these checks, and the data were then aggregated to the player level.
+Before aggregating the data to the player level four checks were carried out on each row of the data set to identify any recording errors. First, the number of red cards ($redCards$) should be less than or equal to the number of games played ($games$), since a player can receive at most one red card in a game. Second, the sum of $victories$, $ties$ and $defeats$ should equal $games$, since each game ends in exactly one of these three results. Third, the number of yellow cards ($yellowCards$) should be at most twice the number of games played, since a player cannot receive more than two yellow cards in a single game. Finally, the player-level variables $height$, $weight$, $position$, $rater1$, and $rater2$ should take the same value in every row for a given player. All four conditions were satisfied so no recording errors were detected by these checks.
 
 ```{r, warning=FALSE, comment=NA, message=FALSE, eval=FALSE, echo=FALSE}
 
-# (1) Red cards <= games played
+#(1) Red cards <= games played
 check1 <- all(soccer$redCards <= soccer$games)
 
-# (2) Victories + ties + defeats = games played
+#(2) Victories + ties + defeats = games played
 check2 <- all(soccer$victories + soccer$ties + soccer$defeats == soccer$games)
 
-# (3) Yellow cards <= 2 x games played
+#(3) Yellow cards <= 2 x games played
 check3 <- all(soccer$yellowCards <= 2 * soccer$games)
 
 # (4) Player-level values are the same in every row for a player
@@ -155,11 +153,11 @@ tibble(
 ```
 
 ```{r, warning=FALSE, comment=NA, message=FALSE, echo=FALSE}
-# Complete-case data set
+# complete case data set
 soccer_cc <- soccer |>
   drop_na(skinTone, position, height, weight)
 
-# Rows and players removed
+# rows and players removed
 n_rows_orig    <- nrow(soccer)
 n_rows_cc      <- nrow(soccer_cc)
 n_rows_removed <- n_rows_orig - n_rows_cc
@@ -172,9 +170,7 @@ n_players_removed <- n_players_orig - n_players_cc
 #  players_removed = n_players_removed, players_remaining = n_players_cc)
 ```
 
-A complete case analysis was carried out by removing all rows with a missing value in at least one of the variables $skinTone$, $position$, $height$, or $weight$. Out of the 146,028 rows in the original data set, 30,425 rows (20.8%) were removed, leaving 115,603 rows. This corresponds to 634 of the 2,053 players (30.9%) being removed, leaving 1,419 players for the player-level analysis.
-
-```{r, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
+```{r, message=FALSE, comment=NA, warning=FALSE, echo=FALSE}
 
 # aggregate to one row per player
 soccer_player <- soccer_cc |>
@@ -200,17 +196,20 @@ soccer_player <- soccer_cc |>
   )
 ```
 
-Then aggregated the original data to be player wise.
+Finally, the data were aggregated to the player level, so that each of the 1,419 players is represented by a single row. For each player, $redCards$ and $games$ were summed across all the referees he encountered, giving the total number of red cards he received and the total number of games he played. Since the remaining explanatory variables ($skinTone$, $position$, $leagueCountry$, $height$, $weight$, and $age$) are recorded at the player level, each player's value of these variables was carried over unchanged. This player-level data set is used for all subsequent analyses.
 
-## 2.2 Exploratory data analysis on player-level data 
+## 2.2 Exploratory data analysis on player-level data
 
-The player variables as recorded in the 2012–13 season and the card counts as covering the player's career with each referee. In the Discussion, list it as a limitation: the covariates are only approximate descriptions of the conditions under which the cards were given.
+In this section, the distributions of the variables of interest listed in @tbl-variables, and their associations with red cards, are visualized using the aggregated player-level data. @fig-one shows the distributions of the total number of red cards and the total number of games played. Plot (A) shows that the largest group of players received zero red cards, and that the number of players decreases sharply as the number of red cards increases, with only a few players receiving more than five red cards. Plot (B) shows that the total number of games played is right-skewed, with most players having played between about 100 and 300 games and a small number of players having played more than 600 games. Since players differ considerably in the number of games played, red cards are compared per game in the plots that follow.
 
 ```{r, fig.height=3, fig.width=8, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
+#| label: fig-one
+#| fig-cap: "Distribution of total red cards (A) and total games (B)."
+
 
 theme_set(theme_bw(base_size = 9))
 
-# helper functions (all use soccer_player: one row per player)
+# Helper functions (all use soccer_player: one row per player)
 bar_plot <- function(var, label, fill = "steelblue") {
   ggplot(soccer_player, aes(x = {{ var }})) +
     geom_bar(fill = fill) +
@@ -233,41 +232,43 @@ dens_plot <- function(var, label) {
     labs(x = label, y = "Density")
 }
 
-# Figure 1: card counts and games (player totals)
+# Card counts and games (player totals)
 p1 <- bar_plot(redCards, "Total red cards", fill = "firebrick")
-p2 <- hist_plot(yellowCards, "Total yellow cards", binwidth = 10, fill = "goldenrod")
 p3 <- hist_plot(games, "Total games", binwidth = 50)
 
 (p1 | p3) +
-  plot_annotation(
-    title = str_wrap("Figure 1: Distribution of total red cards and games per player", 80),
-    tag_levels = "A",
-    theme = theme(plot.title = element_text(size = 10, face = "bold", hjust = 0.5))
-  )
-
-
+  plot_annotation(tag_levels = "A")
 ```
 
-```{r, fig.height=5, fig.width=8, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
-# figure 2: player characteristics
+Plot (A) of @fig-two shows that most players have skin tone ratings close to zero, that is, most players have lighter skin tones, with relatively few players at the darker end of the scale. Plots (B), (C), and (D) show that height, weight, and age are each roughly symmetric, with a median height of `r round(median(soccer_player$height))` cm, a median weight of `r round(median(soccer_player$weight))` kg, and a median age of `r round(median(soccer_player$age))` years.
+
+```{r, fig.height=4, fig.width=7, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
+#| label: fig-two
+#| fig-cap: "Distribution of skin tone (A), height (B), weight (C) and age (D)."
+#| fig-width: 8
+#| fig-height: 6
+
+# Player characteristics (one row per player)
 p4 <- soccer_player |>
   filter(!is.na(skinTone)) |>
   ggplot(aes(x = factor(skinTone))) +
   geom_bar(fill = "steelblue") +
-  labs(x = "Skin tone (average rating)", y = "Number of players")
+  labs(x = "Skin tone (0 = very light, 1 = very dark)", y = "Number of players")
 p5 <- dens_plot(height, "Height (cm)")
 p6 <- dens_plot(weight, "Weight (kg)")
 p7 <- dens_plot(age,    "Age (years)")
 
 (p4 | p5) / (p6 | p7) +
-  plot_annotation(
-    title = str_wrap("Figure 2: Distribution of skin tone, height, weight, and age per player", 80),
-    tag_levels = "A",
-    theme = theme(plot.title = element_text(size = 10, face = "bold", hjust = 0.5))
-  )
+  plot_annotation(tag_levels = "A")
 ```
 
-```{r, fig.height=9, fig.width=14, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
+\
+In @fig-three, plot (A) shows that the total number of red cards is highest for players with light skin tones. However, this plot is misleading, since, as observed in plot (A) of @fig-two, most players have light skin tones, and these players therefore account for most of the games played. To account for the different number of games each player played, plot (B) shows the number of red cards per game for each skin tone rating. After this adjustment, players with skin tone ratings of 0.375 and above generally received more red cards per game than players with lighter skin tones, with the exception of a skin tone rating of 0.625, which includes only a small number of players. Plot (C) shows that center backs received the highest number of red cards per game, followed by left fullbacks, goalkeepers, defensive midfielders, and right wingers, while right midfielders, attacking midfielders, and left wingers received the fewest. Plot (D) shows that players in the Spanish and French leagues received noticeably more red cards per game than players in the English and German leagues.
+
+```{r, fig.height=6, fig.width=11, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
+#| label: fig-three
+#| fig-cap: "Total red cards by skin tone (A), red cards per game by skin tone (B), position by red cards per game (C) and league country by red cards per game (D)."
+
 
 theme_set(theme_bw(base_size = 9))
 
@@ -305,168 +306,314 @@ league_sum <- soccer_player |>
     red_per_game = red / games
   )
 
-# 1. Skin tone vs total red cards
+# A: skin tone vs total red cards
 p1 <- ggplot(skin_sum, aes(x = skinTone, y = red)) +
   geom_col(fill = "firebrick") +
   labs(x = "Skin tone (0 = very light, 1 = very dark)", y = "Total red cards")
 
-# 2. Skin tone vs red cards per game
+# B: skin tone vs red cards per game
 p2 <- ggplot(skin_sum, aes(x = skinTone, y = red_per_game)) +
   geom_col(fill = "firebrick") +
   labs(x = "Skin tone (0 = very light, 1 = very dark)", y = "Red cards per game")
 
-# 4. Position vs red cards per game
+# C: position vs red cards per game
 p4 <- ggplot(pos_sum, aes(x = red_per_game, y = fct_reorder(position, red_per_game))) +
   geom_col(fill = "firebrick") +
   labs(x = "Red cards per game", y = "Position")
 
-# 5. League country vs red cards per game
+# D: league country vs red cards per game
 p5 <- ggplot(league_sum, aes(x = red_per_game, y = fct_reorder(leagueCountry, red_per_game))) +
   geom_col(fill = "firebrick") +
   labs(x = "Red cards per game", y = "League country")
 
-# Layout
-(p1 | p2 ) /
-  (p4 | p5) +
+(p1 | p2) /
+(p4 | p5) +
+  plot_annotation(tag_levels = "A")
+```
+
+In @fig-four, plot (A) shows that height and weight have a strong positive correlation (0.798), while age is only weakly correlated with height (0.069) and weight (0.139). Although height and weight are strongly correlated, both variables were retained since they each describe a player's build and playing style differently, and removing one would lose that adjustment and could bias the estimated effect of skin tone. Furthermore, since height and weight are only covariates, their correlation reduces the precision of their own estimated coefficients, since the primary objective of this study concerns the effect of skin tone its not an issue. Plot (B) shows that shorter players tended to receive fewer red cards per game, with the red card rate generally increasing with height up to about 190 cm. Similarly, plot (C) shows that players with lower weights received fewer red cards per game, with the lightest players having the lowest rate. Plot (D) shows that the red card rate is fairly stable across most ages, although players aged 34 to 36 received an unusually high number of red cards per game, and players aged 40 to 42 received a noticeably lower number. Since only a small number of players fall in these extreme age groups, these differences should be interpreted with caution.
+
+```{r, fig.height=8, fig.width=13, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
+#| label: fig-four
+#| fig-cap: "Scatter plot matrix of height, weight and age (A), and red cards per game across height (B), weight (C) and age (D)."
+
+
+library(GGally)
+
+theme_set(theme_bw(base_size = 9))
+
+# A: scatter plot matrix of height, weight, and age
+pm <- soccer_player |>
+  dplyr::select(Height = height, Weight = weight, Age = age) |>
+  ggpairs(
+    lower = list(continuous = wrap("points", alpha = 0.3, size = 0.6)),
+    upper = list(continuous = wrap("cor", size = 3))
+  ) +
+  labs(title = "Height, weight, and age")
+
+p_matrix <- wrap_elements(ggmatrix_gtable(pm))
+
+# Red cards per game within bins of a player variable
+red_rate_plot <- function(var, width, title, xlab) {
+  soccer_player |>
+    mutate(bin = cut_width({{ var }}, width = width, boundary = 0)) |>
+    group_by(bin) |>
+    summarise(red_per_game = sum(redCards) / sum(games)) |>
+    ggplot(aes(x = bin, y = red_per_game)) +
+    geom_col(fill = "firebrick") +
+    labs(title = title, x = xlab, y = "Red cards per game") +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+}
+
+# B-D: red cards per game by height, weight, and age
+p_height <- red_rate_plot(height, 5, "Red cards per game by height", "Height (cm)")
+p_weight <- red_rate_plot(weight, 5, "Red cards per game by weight", "Weight (kg)")
+p_age    <- red_rate_plot(age,    2, "Red cards per game by age",    "Age (years)")
+
+(p_matrix | p_height) /
+(p_weight | p_age) +
+  plot_annotation(tag_levels = "A")
+```
+
+{{< pagebreak >}}
+
+## 2.3 Fitting a Quasi-binomial model on player-level data
+
+\[an explanation of how the research questions will be addressed, and a summary of the statistical methods used. \]
+
+# 3. Results
+
+Each player now appears in only one row, therefore the observations can be treated as independent. For player $i$ let $Y_i$ be the total number of red cards and $n_i$ the total number of games played. Since a player can receive at most one red card in a game $Y_i$ can be viewed as the number of red cards received in $n_i$ games, which gives the binomial logistic regression model, $$Y_i \sim \text{Binomial}(n_i, \, p_i), \ i = 1,2, \dots, 1419  $$ $$\text{logit}(p_i) = \beta_0 + \beta_1 \, \text{skinTone}_i + \beta_2 \, \text{height}_i + \beta_3 \, \text{weight}_i + \beta_4 \, \text{age}_i + \sum_{k = 1}^{11} \gamma_k \, \text{position}_{ik} + \sum_{l=1}^3 \delta_l \, \text{leagueCountry}_{il},$$ Where $p_i$ is the probability that player $i$ receives a red card in a game, and $\text{position}_{ik}$ and $\text{leagueCountry}_{il}$ are indicator variables for the levels of $position$ and $leagueCountry$. The coefficient of interest is $\beta_1$, and $e^{\beta_1}$ is the odds ratio of receiving a red card in a game for the darkest compared with the lightest skin tone ($skinTone = 1$ versus $skinTone = 0$), holding the other variables fixed.
+
+```{r, echo=FALSE, comment=NA, message=FALSE}
+#| label: binom-model
+
+library(tidyverse)
+library(patchwork)
+library(statmod)   # qresid()
+library(car)       # vif()
+library(knitr)     # kable()
+
+# Binomial logistic regression: red cards out of games played (one row per player)
+m_binom <- glm(cbind(redCards, games - redCards) ~ skinTone + height + weight + age +
+                 position + leagueCountry,
+               family = binomial, data = soccer_player)
+```
+
+@fig-binom-resid shows quantile residuals of the binomial model by each explanatory variable, it is evident that the residuals behave normally, there are a few residuals that are dispersed very far away that the expected range of (-2, 2).
+
+```{r, echo=FALSE, comment=NA, message=FALSE, fig.height=7, fig.width=10}
+#| label: fig-binom-resid
+
+set.seed(712)   # quantile residuals are random
+
+# diagnostics for each player
+diag_df <- soccer_player |>
+  mutate(
+    qres     = qresid(m_binom),                         # quantile residuals
+    lev      = hatvalues(m_binom),                      # leverage
+    cooks    = cooks.distance(m_binom),                 # Cook's distance
+    fitted_p = fitted(m_binom),                         # fitted probability per game
+    pearson2 = residuals(m_binom, type = "pearson")^2   # squared Pearson residuals
+  )
+
+theme_set(theme_bw(base_size = 9))
+
+# quantile residuals vs a quantitative variable
+qres_plot <- function(var, title, xlab) {
+  ggplot(diag_df, aes(x = {{ var }}, y = qres)) +
+    geom_point(alpha = 0.4, size = 0.8) +
+    geom_smooth(se = FALSE) +
+    geom_hline(yintercept = 0, linetype = "dashed") +
+    labs(title = title, x = xlab, y = "Quantile residual")
+}
+
+# Skin tone has few values, so plot the mean residual at each value
+p_skin <- ggplot(diag_df, aes(x = skinTone, y = qres)) +
+  geom_jitter(width = 0.02, alpha = 0.4, size = 0.8) +
+  stat_summary(fun = mean, geom = "line", colour = "blue") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(title = "Skin tone", x = "Skin tone (0 = very light, 1 = very dark)",
+       y = "Quantile residual")
+
+p_height <- qres_plot(height, "Height", "Height (cm)")
+p_weight <- qres_plot(weight, "Weight", "Weight (kg)")
+p_age    <- qres_plot(age,    "Age",    "Age (years)")
+
+p_pos <- ggplot(diag_df, aes(x = qres, y = position)) +
+  geom_boxplot() +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  labs(title = "Position", x = "Quantile residual", y = "Position")
+
+p_league <- ggplot(diag_df, aes(x = leagueCountry, y = qres)) +
+  geom_boxplot() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(title = "League country", x = "League country", y = "Quantile residual")
+
+(p_skin | p_height | p_weight) /
+(p_age  | p_pos    | p_league) +
   plot_annotation(
-    title = str_wrap("Figure 3: Red cards by player skin tone, position, and league country", 80),
+    title = "Figure 5: Quantile residuals of the binomial model vs each explanatory variable",
     tag_levels = "A",
     theme = theme(plot.title = element_text(size = 15, face = "bold", hjust = 0.5))
   )
 ```
 
-redCards by height weight and age?
+using @fig-binom-fit has four checks of fit checks of fit, overdispersion, and influence.
 
-## 2.3 Models
+To visually assess overdispersion, the Pearson residual for each player was computed as $$r_i = \frac{Y_i - n_i \hat{p}_i}{\sqrt{n_i \hat{p}_i (1 - \hat{p}_i)}},$$ where $Y_i$ is the observed total number of red cards for player $i$, $n_i \hat{p}_i$ is the expected number of red cards under the fitted binomial model, and $n_i \hat{p}_i (1 - \hat{p}_i)$ is the variance assumed by the binomial model. If the binomial model is correct, each squared Pearson residual $r_i^2$ has an expected value of approximately 1, and the dispersion parameter is estimated by averaging these values, $\hat{\phi} = \frac{1}{N-p}\sum_{i=1}^{N} r_i^2 = 1.33$. To construct Panel B, the 1,419 players were sorted by their fitted probability $\hat{p}_i$ and divided into 20 equal-sized groups of approximately 71 players each, and the mean of $r_i^2$ was computed within each group, since a single player's squared residual is too noisy to interpret on its own. The dashed line at 1 shows where the points would lie if there were no overdispersion, while the red line shows the overall estimate $\hat{\phi} = 1.33$. Most groups (15 of the 20) lie above 1, with several well above it (around 2.0 and 2.5), indicating that across most of the range of fitted probabilities, players' red card totals vary more than the binomial model allows. A few groups fall slightly below 1, as expected from random variation within groups of this size. Since the points are scattered around the red line with no clear trend across fitted probabilities, the overdispersion appears roughly constant across players, which supports the quasibinomial assumption $\text{Var}(Y_i) = \phi \, n_i \, p_i (1 - p_i)$ with a single dispersion parameter $\phi$.
 
-Since each player now appears in only one row, the observations can be treated as independent, and random effects are not required. For player $i$ let $Y_i$ be the total number of red cards and $n_i$ the total number of games played. Since a player can receive at most one red card in a game, $Y_i$ can be viewed as the number of red cards received in $n_i$ games, which gives the binomial logistic regression model
+```{r, echo=FALSE, comment=NA, message=FALSE, fig.height=6, fig.width=8}
+#| label: fig-binom-fit
 
-$$Y_i \sim \text{Binomial}(n_i, \, p_i),$$
+# Estimated dispersion: Pearson statistic / (N - p)
+phi_hat <- sum(diag_df$pearson2) / df.residual(m_binom)
 
-$$\text{logit}(p_i) = \beta_0 + \beta_1 \, \text{skinTone}_i + \beta_2 \, \text{height}_i + \beta_3 \, \text{weight}_i + \beta_4 \, \text{age}_i + \sum_{k} \gamma_k \, \text{position}_{ik} + \sum_{l} \delta_l \, \text{leagueCountry}_{il},$$
+# Rule-of-thumb cutoff for leverage
+p <- length(coef(m_binom))   # number of coefficients
+N <- nrow(diag_df)           # number of players
 
-Instead of including position
-
-where $p_i$ is the probability that player $i$ receives a red card in a game, and $\text{position}_{ik}$ and $\text{leagueCountry}_{il}$ are indicator variables for the levels of $position$ and $leagueCountry$. The coefficient of interest is $\beta_1$, and $e^{\beta_1}$ is the odds ratio of receiving a red card in a game for the darkest compared with the lightest skin tone ($skinTone = 1$ versus $skinTone = 0$ ), holding the other variables fixed.
-
-Since players are likely to differ in their tendency to receive red cards beyond what the covariates explain, the binomial model was checked for overdispersion. If overdispersion is present, a negative binomial regression model with an offset for the number of games is fitted instead:
-
-$$Y_i \sim \text{NB}(\mu_i, \, \theta), \qquad \text{Var}(Y_i) = \mu_i + \frac{\mu_i^2}{\theta},$$
-
-$$\log(\mu_i) = \log(n_i) + \beta_0 + \beta_1 \, \text{skinTone}_i + \beta_2 \, \text{height}_i + \beta_3 \, \text{weight}_i + \beta_4 \, \text{age}_i + \sum_{k} \gamma_k \, \text{position}_{ik} + \sum_{l} \delta_l \, \text{leagueCountry}_{il},$$
-
-where $\mu_i$ is the expected number of red cards for player $i$, the offset $\log(n_i)$ makes the model describe red cards per game, and $\theta$ is the dispersion parameter. In this model, $e^{\beta_1}$ is the ratio of the expected red card rate per game for the darkest compared with the lightest skin tone. The hypothesis $H_0: \beta_1 = 0$ is tested with a likelihood ratio test, and a 95% confidence interval is reported for $e^{\beta_1}$.
-
-```{r, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
-
-library(car)     # vif
-
-# soccer_player must be built from the complete-case data (soccer_cc)
-
-# model 1: binomial logistic regression
-m_binom <- glm(cbind(redCards, games - redCards) ~ skinTone + height + weight + age +
-                 position + leagueCountry,
-               family = binomial, data = soccer_player)
-
-# overdispersion check: values well above 1 indicate overdispersion
-dispersion_binom <- sum(residuals(m_binom, type = "pearson")^2) / df.residual(m_binom)
-
-m_binom
-
-# Multicollinearity (height and weight may be correlated)
-vif(m_binom)
-
-
-```
-
-Quantile residual plot, empirical binomial plot
-
-```{r, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
-library(tidyverse)
-library(patchwork)
-library(statmod)   # qresid()
-library(car)       # vif()
-
-set.seed(712) 
-
-# ---- Model ----
-m_binom <- glm(cbind(redCards, games - redCards) ~ skinTone + height + weight + age +
-                 position + leagueCountry,
-               family = binomial, data = soccer_player)
-
-# Data used in the fit, with diagnostics attached
-diag_df <- soccer_player |>
-  mutate(
-    qres   = qresid(m_binom),          # randomized quantile residuals
-    fitted = predict(m_binom),         # linear predictor (log-odds)
-    lev    = hatvalues(m_binom),       # leverage
-    cooks  = cooks.distance(m_binom)   # Cook's distance
-  )
-
-set.seed(712)   # quantile residuals are randomized; fix the seed for reproducibility
-
-theme_set(theme_bw(base_size = 9))
-
-# ---- 1. Quantile residuals vs each quantitative explanatory variable ----
-qres_plot <- function(var, label) {
-  ggplot(diag_df, aes(x = {{ var }}, y = qres)) +
-    geom_point(alpha = 0.4, size = 0.8) +
-    geom_smooth() +
-    geom_hline(yintercept = 0, linetype = "dashed", colour = "grey40") +
-    labs(x = label, y = "Quantile residual")
-}
-
-(qres_plot(skinTone, "Skin tone") | qres_plot(height, "Height (cm)")) /
-  (qres_plot(weight, "Weight (kg)") | qres_plot(age, "Age (years)")) +
-  plot_annotation(title = "Quantile residuals vs quantitative explanatory variables",
-                  tag_levels = "A")
-
-# ---- 2. Quantile residuals vs categorical variables ----
-(ggplot(diag_df, aes(x = qres, y = position)) + geom_boxplot() +
-   geom_vline(xintercept = 0, linetype = "dashed") +
-   labs(x = "Quantile residual", y = "Position")) |
-  (ggplot(diag_df, aes(x = leagueCountry, y = qres)) + geom_boxplot() +
-     geom_hline(yintercept = 0, linetype = "dashed") +
-     labs(x = "League country", y = "Quantile residual"))
-
-# ---- 3. Normal Q-Q plot of quantile residuals ----
-ggplot(diag_df, aes(sample = qres)) +
+# Normal Q-Q plot of quantile residuals
+p_qq <- ggplot(diag_df, aes(sample = qres)) +
   stat_qq(size = 0.8) +
   stat_qq_line(colour = "firebrick") +
-  labs(x = "Theoretical quantiles", y = "Quantile residuals")
+  labs(title = "Normal Q-Q plot", x = "Theoretical quantiles", y = "Quantile residuals")
 
-# ---- 4. Leverage and Cook's distance ----
-p <- length(coef(m_binom))
-n <- nrow(diag_df)
+# Mean squared Pearson residual in 20 bins of fitted probability (binomial expects 1)
+p_disp <- diag_df |>
+  mutate(bin = ntile(fitted_p, 20)) |>
+  group_by(bin) |>
+  summarise(fitted_p = mean(fitted_p), mean_pearson2 = mean(pearson2)) |>
+  ggplot(aes(x = fitted_p, y = mean_pearson2)) +
+  geom_point(size = 2) +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  geom_hline(yintercept = phi_hat, colour = "firebrick") +
+  labs(title = "Overdispersion check",
+       x = "Fitted probability of a red card per game",
+       y = "Mean squared Pearson residual")
 
-(ggplot(diag_df, aes(x = seq_len(n), y = lev)) +
-    geom_point(size = 0.8) +
-    geom_hline(yintercept = 2 * p / n, linetype = "dashed", colour = "firebrick") +
-    labs(x = "Observation", y = "Leverage")) |
-  (ggplot(diag_df, aes(x = seq_len(n), y = cooks)) +
-     geom_point(size = 0.8) +
-     geom_hline(yintercept = 0.5, linetype = "dashed", colour = "firebrick") +
-     labs(x = "Observation", y = "Cook's distance"))
+p_lev <- ggplot(diag_df, aes(x = seq_len(N), y = lev)) +
+  geom_point(size = 0.8) +
+  geom_hline(yintercept = 2 * p / N, linetype = "dashed", colour = "firebrick") +
+  labs(title = "Leverage", x = "Player", y = "Leverage")
 
-# Players with the largest Cook's distance
-diag_df |> slice_max(cooks, n = 5) |>
-  dplyr::select(playerShort, redCards, games, skinTone, position, cooks)
+p_cook <- ggplot(diag_df, aes(x = seq_len(N), y = cooks)) +
+  geom_point(size = 0.8) +
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "firebrick") +
+  labs(title = "Cook's distance", x = "Player", y = "Cook's distance")
 
-# ---- 5. Overdispersion and multicollinearity ----
-dispersion_binom <- sum(residuals(m_binom, type = "pearson")^2) / df.residual(m_binom)
-dispersion_binom
-vif(m_binom)
+(p_qq | p_disp) /
+(p_lev | p_cook) +
+  plot_annotation(
+    title = "Figure 6: Model fit, overdispersion, and influence for the binomial model",
+    tag_levels = "A",
+    theme = theme(plot.title = element_text(size = 15, face = "bold", hjust = 0.5))
+  )
 ```
 
-quantile residual plot for the entire fitted model.
+Multicollinearity, as a formatted table:
 
-There isn't overdispersion.
+```{r, echo=FALSE}
+#| label: tbl-vif
+#| tbl-cap: "Generalized variance inflation factors for the binomial model."
 
-# 3. Results
+vif(m_binom) |>
+  as.data.frame() |>
+  rownames_to_column("Variable") |>
+  kable(digits = 2)
+```
+
+Since players are likely to differ in their tendency to receive red cards beyond what the covariates explain, the binomial model was checked for overdispersion. The dispersion parameter was estimated as $$\hat{\phi} = \frac{1}{N - p} \sum_{i=1}^{N} \frac{(Y_i - n_i \hat{p}_i)^2}{n_i \hat{p}_i (1 - \hat{p}_i)},$$ where $N = 1{,}419$ is the number of players and $p = 19$ is the number of estimated coefficients. This gave $\hat{\phi} = 1.33$, and since $(N - p)\hat{\phi}$ is approximately $\chi^2_{N-p}$ when the binomial model is correct, this value indicated significant overdispersion ($p < 0.001$). Therefore, it was decided to move forward with a quasibinomial model, which keeps the same mean structure as the binomial model but allows $$\text{Var}(Y_i) = \phi \, n_i \, p_i (1 - p_i), \quad \phi > 1.$$ The estimated coefficients are the same as in the binomial model, while their standard errors are inflated by a factor of $\sqrt{\hat{\phi}}$. Since the quasibinomial model does not specify a full distribution, inference for $\beta_1$ is based on a $t$-test and an $F$-test comparing nested models, rather than a likelihood ratio test.
+
+**(3) Formal overdispersion check**
+
+Using the Q-Q plot and the overdispersion plot, and this test together to justify the quasibinomial model makes sense. The test compares the Pearson statistic to $\chi^2_{N-p}$ , which is the distribution it follows when $\phi = 1$.
+
+```{r, echo=FALSE}
+#| label: tbl-overdisp
+#| tbl-cap: "Overdispersion check for the binomial model."
+
+X2     <- sum(residuals(m_binom, type = "pearson")^2)   # Pearson statistic
+df_res <- df.residual(m_binom)                          # N - p
+p_od   <- pchisq(X2, df = df_res, lower.tail = FALSE)   # P(chi-squared > X2)
+
+tibble(`Pearson statistic` = X2,
+       `Degrees of freedom` = df_res,
+       `Estimated dispersion` = X2 / df_res,
+       `p-value` = format.pval(p_od, eps = 0.001)) |>
+  kable(digits = 2) |>
+  kable_styling()
+```
+
+**(4) Quasibinomial model**
+
+The confidence intervals use the t distribution with N − p degrees of freedom, as on your t-test slide.
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+#| label: tbl-quasi
+#| tbl-cap: "Odds ratios from the quasibinomial model with 95% confidence intervals."
+
+
+# Quasibinomial: same coefficients, standard errors inflated by sqrt(dispersion)
+m_quasi <- glm(cbind(redCards, games - redCards) ~ skinTone + height + weight + age +
+                 position + leagueCountry,
+               family = quasibinomial, data = soccer_player)
+
+t_crit <- qt(0.975, df = df.residual(m_quasi))   # t critical value, N - p df
+
+quasi_tab <- summary(m_quasi)$coefficients |>
+  as.data.frame() |>
+  rownames_to_column("Term") |>
+  transmute(Term,
+            `Odds ratio` = exp(Estimate),
+            `Lower 95%`  = exp(Estimate - t_crit * `Std. Error`),
+            `Upper 95%`  = exp(Estimate + t_crit * `Std. Error`),
+            `t value`,
+            `p-value`    = `Pr(>|t|)`)
+
+quasi_tab |>
+  filter(Term != "(Intercept)") |>
+  mutate(`p-value` = format.pval(`p-value`, digits = 3, eps = 0.001)) |>
+  kable(digits = 3) |>
+  kable_styling()
+```
+
+**(5) Hypothesis test for the primary objective**
+
+To test the primary research question, $H_0: \beta_1 = 0$ versus $H_A: \beta_1 \neq 0$, the quasibinomial model including $skinTone$ was compared with a reduced model without $skinTone$ using an $F$-test, as shown in @tbl-ftest. The first row of the table gives the residual degrees of freedom (1,401) and residual deviance (1,832.673) of the reduced model, while the second row gives those of the full model (1,400 and 1,826.454, respectively) together with the comparison between the two models. Adding $skinTone$ uses one degree of freedom ($q = 1$) and reduces the residual deviance by 6.219. Since the quasibinomial model does not specify a full distribution, this reduction in deviance is scaled by the estimated dispersion parameter of the full model, giving the test statistic $$F = \frac{(D_{\text{reduced}} - D_{\text{full}})/q}{\hat{\phi}_{\text{full}}} = \frac{6.219/1}{1.334} \approx 4.66,$$ which is compared with an $F_{q,\, N - p}$ distribution, where $N - p = 1{,}400$. This gave a $p$-value of 0.031. Therefore, at the 5% significance level, there is evidence that a player's rated skin tone is associated with the rate at which he receives red cards, after adjusting for $height$, $weight$, $age$, $position$, and $leagueCountry$.
+
+```{r, echo=FALSE}
+#| label: tbl-ftest
+#| tbl-cap: "F-test comparing the quasibinomial models with and without skin tone."
+
+options(knitr.kable.NA = "-") 
+
+# Reduced model without skin tone
+m_quasi_red <- update(m_quasi, . ~ . - skinTone)
+
+f_test <- anova(m_quasi_red, m_quasi, test = "F")
+
+f_test |>
+  as.data.frame() |>
+  mutate(Model = c("Without skin tone", "With skin tone"), .before = 1) |>
+  kable(digits = 3) |>
+  kable_styling()
+
+# Skin-tone results for inline text
+skin <- quasi_tab |> filter(Term == "skinTone")
+```
+
+The estimated odds ratio for $skinTone$ was `r round(skin$"Odds ratio", 2)` , with a 95% confidence interval of (`r round(skin$"Lower 95%", 2)`, `r round(skin$"Upper 95%", 2)`) ( $t$ = `r round(skin$"t value", 2)`, $p$ = `r round(skin$"p-value", 3)`). Holding $height$, $weight$, $age$, $position$, and $leagueCountry$ fixed, the odds of receiving a red card in a game are therefore estimated to be about `r round((skin$"Odds ratio" - 1) * 100)`% higher for a player with the darkest skin tone ( $skinTone = 1$ ) than for a player with the lightest skin tone ( $skinTone = 0$ ). The confidence interval was computed on the log-odds scale as $\hat{\beta}_1 \pm t_{0.975,\, N-p} \, \widehat{\text{SE}}(\hat{\beta}_1)$, where the standard error accounts for the estimated overdispersion, and was then exponentiated. Since the entire interval lies above 1, the data are consistent with a higher red card rate for darker-skinned players, in agreement with the $F$-test. However, the lower limit of the interval is close to 1, indicating that the true effect may be small, while the upper limit indicates that the odds could be up to `r round((skin$"Upper 95%" - 1) * 100)`% higher.
 
 # 4. Discussion
 
 3 more references for what are findings are inline with.
+
+## 4.1 Limitations
+
+For the variables The data includes all players from the 4 European leagues in the 2012-2013 season, and variables $position$, $club$, and $country$ include information related to this period. However, the observations on each player span their whole careers. So, a row where club is "Manchester United" only means that the player was a member of Manchester United (and playing in England) during the 2012-2013 season. It does not necessarily mean that they played for Manchester United during the game corresponding to that row! The meaning of the variables, and the data description provided by the original paper, is sometimes confusing
+
+The player variables as recorded in the 2012–13 season and the card counts as covering the player's career with each referee. In the Discussion, list it as a limitation: the covariates are only approximate descriptions of the conditions under which the cards were given.
 
 # References
 
