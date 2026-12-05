@@ -17,13 +17,15 @@ library(lubridate)
 library(patchwork) 
 library(naniar) # to visualize missing values
 
-library(knitr) #for tables
+library(knitr) #kable()
 library(kableExtra)
 
 library(gt)
 library(tibble)
 library(stringr)
 
+library(statmod)   # qresid()
+library(car)       # vif()
 
 
 soccer <- read_csv("https://sta712-f26.github.io/project/many-analysts.csv")
@@ -46,7 +48,7 @@ This study uses the data set compiled for the *Many Analysts, One Data Set* proj
 
 The primary research question of this study is: ***after accounting for the number of games a player and referee shared and for relevant player characteristics, is a player's rated skin tone associated with the rate at which he receives red cards from referees?*** To address this question, the data were aggregated to the player level, so that each player has one row containing the total number of red cards he received across all the games he played.
 
-\[Summary of the main results to be added once the analysis is complete.\]
+On analysing the data, since it showed evidence of overdispersion a quasi-binomial model was used to assess the primary objective. The results indicate a modest positive association between skin tone and red cards, with the odds of receiving a red card in a game estimated to be about 27% higher for players with the darkest skin tone compared with players with the lightest skin tone (odds ratio 1.27, 95% CI: 1.02, 1.57; $p = 0.031$). However, since the lower limit of the confidence interval is close to 1 and the data are observational, this association should be interpreted with caution.
 
 # 2. Methods
 
@@ -263,7 +265,7 @@ p7 <- dens_plot(age,    "Age (years)")
 ```
 
 \
-In @fig-three, plot (A) shows that the total number of red cards is highest for players with light skin tones. However, this plot is misleading, since, as observed in plot (A) of @fig-two, most players have light skin tones, and these players therefore account for most of the games played. To account for the different number of games each player played, plot (B) shows the number of red cards per game for each skin tone rating. After this adjustment, players with skin tone ratings of 0.375 and above generally received more red cards per game than players with lighter skin tones, with the exception of a skin tone rating of 0.625, which includes only a small number of players. Plot (C) shows that center backs received the highest number of red cards per game, followed by left fullbacks, goalkeepers, defensive midfielders, and right wingers, while right midfielders, attacking midfielders, and left wingers received the fewest. Plot (D) shows that players in the Spanish and French leagues received noticeably more red cards per game than players in the English and German leagues.
+In @fig-three, plot (A) shows that the total number of red cards is highest for players with light skin tones. However, this plot is misleading. As observed in plot (A) of @fig-two, most players have light skin tones and these players therefore account for most of the games played. To account for the different number of games each player played, plot (B) shows the number of red cards per game for each skin tone rating. After this adjustment, players with skin tone ratings of 0.375 and above generally received more red cards per game than players with lighter skin tones, with the exception of a skin tone rating of 0.625; this maybe because there are only a small number of players belonging to this skin tone category and it is not representative. Plot (C) shows that center backs received the highest number of red cards per game, followed by left fullbacks, goalkeepers, defensive midfielders and right wingers, while right midfielders, attacking midfielders, and left wingers received the fewest. Plot (D) shows that players in the Spanish and French leagues received noticeably more red cards per game than players in the English and German leagues.
 
 ```{r, fig.height=6, fig.width=11, echo=FALSE, message=FALSE, comment=NA, warning=FALSE}
 #| label: fig-three
@@ -383,22 +385,14 @@ To explore the research question of interest, the total number of red cards rece
 
 Since each player corresponds to a single row in the player wise aggregated data, the observations were treated as independent and random effects were not required. Model diagnostics were assessed using quantile residual plots against each covariate and normal Q-Q plot of quantile residuals. Influential observations were identified using leverage and Cook's distance, and multicollinearity among explanatory variables using generalized variance inflation factors (GVIFs).
 
-Since players are likely to differ in their tendency to receive red cards beyond what the covariates explain, the model was also checked for overdispersion by estimating the dispersion parameter $\phi$ from the Pearson residuals and comparing the Pearson statistic with a $\chi^2_{N-p}$ distribution. As overdispersion was detected, and a quasi-binomial model was considered, this keeps the same mean structure as the binomial model but allows the variance to be inflated by $\phi$. Next, the association between skin tone and red cards was assessed by testing $H_0: \beta_1 = 0$ using a $t$-test and an $F$-test comparing the quasi-binomial models with and without $skinTone$, and the effect size was summarized by the estimated odds ratio $e^{\beta_1}$ with a 95% confidence interval based on the $t$ distribution.
-
-RStudio library packages used; `statmod` for quantile residuals, and `car` package for variance inflation factors.
+Since players are likely to differ in their tendency to receive red cards beyond what the covariates explain, the model was also checked for overdispersion by estimating the dispersion parameter $\phi$ from the Pearson residuals and comparing the Pearson statistic with a $\chi^2_{N-p}$ distribution. As overdispersion was detected, and a quasi-binomial model was considered, this keeps the same mean structure as the binomial model but allows the variance to be inflated by $\phi$. Next, the association between skin tone and red cards was assessed by testing $H_0: \beta_1 = 0$ in two ways: with a $t$-test on the estimated coefficient, and with an $F$-test comparing the quasi-binomial models with and without $skinTone$. Finally, the size of the effect was summarized by the estimated odds ratio $e^{\beta_1}$, together with a 95% confidence interval based on the $t$ distribution. RStudio library packages used; `statmod` for quantile residuals, and `car` package for variance inflation factors.
 
 # 3. Results
 
-In this section we investigate our primary objective of interest we start out using the binomial model fitted on the independent observations in the player-wise data set. For player $i$ let $Y_i$ be the total number of red cards and $n_i$ the total number of games played. Since a player can receive at most one red card in a game $Y_i$ can be viewed as the number of red cards received in $n_i$ games, which gives the binomial logistic regression model, $$Y_i \sim \text{Binomial}(n_i, \, p_i), \ \ i = 1,2, \dots, 1419  $$ $$\text{logit}(p_i) = \beta_0 + \beta_1 \, \text{skinTone}_i + \beta_2 \, \text{height}_i + \beta_3 \, \text{weight}_i + \beta_4 \, \text{age}_i + \sum_{k = 1}^{11} \gamma_k \, \text{position}_{ik} + \sum_{l=1}^3 \delta_l \, \text{leagueCountry}_{il},$$ Where $p_i$ is the probability that player $i$ receives a red card in a game, and $\text{position}_{ik}$ and $\text{leagueCountry}_{il}$ are indicator variables for the levels of $position$ and $leagueCountry$. The coefficient of interest is $\beta_1$, represents the change in the log-odds of receiving a red card in a game for a one unit increase in $skinTone$, holding the other variables fixed. And, $e^{\beta_1}$ is the odds ratio comparing a player with the darkest skin tone to a player with the lightest skin tone. Furthermore, keeping in mind that $skinTone$ is a continuous rating which ranges from 0 (very light) to 1 (very dark).
+In this section, the primary objective of interest is investigated starting with a binomial model fitted to the independent observations in the player-level data set. For player $i$, let $Y_i$ be the total number of red cards and $n_i$ the total number of games played. Since a player can receive at most one red card in a game, $Y_i$ can be viewed as the number of red cards received in $n_i$ games, which gives the binomial logistic regression model $$Y_i \sim \text{Binomial}(n_i, \, p_i), \quad i = 1, 2, \dots, 1419,$$ $$\text{logit}(p_i) = \beta_0 + \beta_1 \, \text{skinTone}_i + \beta_2 \, \text{height}_i + \beta_3 \, \text{weight}_i + \beta_4 \, \text{age}_i + \sum_{k=1}^{11} \gamma_k \, \text{position}_{ik} + \sum_{l=1}^{3} \delta_l \, \text{leagueCountry}_{il},$$ where $p_i$ is the probability that player $i$ receives a red card in a game, and $\text{position}_{ik}$ and $\text{leagueCountry}_{il}$ are indicator variables for the levels of $position$ and $leagueCountry$. The coefficient of interest is $\beta_1$, which represents the change in the log-odds of receiving a red card in a game for a one-unit increase in $skinTone$, holding the other variables fixed. Since $skinTone$ is a continuous rating ranging from 0 (very light) to 1 (very dark), so $e^{\beta_1}$ is the odds ratio comparing a player with the darkest skin tone to a player with the lightest skin tone.
 
 ```{r, echo=FALSE, comment=NA, message=FALSE}
 #| label: binom-model
-
-library(tidyverse)
-library(patchwork)
-library(statmod)   # qresid()
-library(car)       # vif()
-library(knitr)     # kable()
 
 # Binomial logistic regression: red cards out of games played (one row per player)
 m_binom <- glm(cbind(redCards, games - redCards) ~ skinTone + height + weight + age +
@@ -603,13 +597,13 @@ Finally, the size of the effect was assessed using the estimated odds ratio and 
 
 # 4. Discussion
 
-3 more references for what are findings are inline with.
+This study investigated whether a player's rated skin tone is associated with the rate at which he receives red cards from referees using player-level data. After accounting for the number of games played and adjusting for $height$, $weight$, $age$, $position$ and $leagueCountry$, the quasibinomial model provided evidence of a positive association ($F$-test, $p = 0.031$). The odds of receiving a red card in a game were estimated to be about 27% higher for players with the darkest skin tone than for players with the lightest skin tone (odds ratio: 1.27, 95% CI: 1.02, 1.57). Since the lower limit of the confidence interval is close to 1, the true effect may be small.
 
-## 4.1 Limitations
+This estimate is close to the median odds ratio of 1.31 reported across the 29 independent research teams who analysed the same data in the *Many Analysts, One Data Set* project [@silberzahn2018]. The finding is also consistent with evidence of racial bias by officials in other sports, where more personal fouls were called against NBA players officiated by an opposite-race refereeing crew [@price2010], and Major League Baseball umpires called strikes less often when they did not share the pitcher's race or ethnicity [@parsons2011]. Within soccer, card decisions have been shown to be influenced by factors other than the foul itself, such as whether a team is playing at home [@buraimo2010] supporting the view that these decisions involve a degree of subjective judgement.
 
-For the variables The data includes all players from the 4 European leagues in the 2012-2013 season, and variables $position$, $club$, and $country$ include information related to this period. However, the observations on each player span their whole careers. So, a row where club is "Manchester United" only means that the player was a member of Manchester United (and playing in England) during the 2012-2013 season. It does not necessarily mean that they played for Manchester United during the game corresponding to that row! The meaning of the variables, and the data description provided by the original paper, is sometimes confusing
+Several limitations should be considered when interpreting these results. Since the data are observational the association does not establish that referees' decisions are caused by players' skin tone, as unmeasured factors such as playing style may also contribute. The player-level variables, such as $position$ and $leagueCountry$ describe each player during the 2012–2013 season, whereas the counts of games and red cards span each player's career with each referee, so these covariates only approximately describe the conditions under which the cards were given. In addition, the complete case analysis removed 634 of the 2,053 players (30.9%) mostly from the English and French leagues, so the results may not fully represent players from these leagues. Finally, aggregating the data to the player level meant that differences between individual referees could not be accounted for.
 
-The player variables as recorded in the 2012–13 season and the card counts as covering the player's career with each referee. In the Discussion, list it as a limitation: the covariates are only approximate descriptions of the conditions under which the cards were given.
+In conclusion, this study found evidence that players with darker skin tones received red cards at a modestly higher rate than players with lighter skin tones, after adjusting for player characteristics. Since racial bias among NBA referees disappeared after it received widespread media attention [@pope2018], raising awareness of such findings may help reduce potential bias in soccer referee decisions.
 
 # References
 
